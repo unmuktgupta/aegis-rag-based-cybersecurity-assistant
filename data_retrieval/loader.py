@@ -22,16 +22,16 @@ steps): tesseract-ocr and poppler-utils (for pdftoppm/pdf2image).
 from langchain_community.document_loaders import PyPDFLoader
 from langchain_core.documents import Document
 
-# OCR fallback dependencies — only imported/used if a PDF has no text layer
-from pdf2image import convert_from_path
-import pytesseract
-
 # If a PDF's total extracted text is shorter than this, treat it as
 # "probably scanned" and fall back to OCR.
 MIN_TEXT_LENGTH_BEFORE_OCR = 20
 
 
 def _ocr_pdf(pdf_path):
+    # OCR fallback dependencies — only imported/used if a PDF has no text layer
+    from pdf2image import convert_from_path
+    import pytesseract
+
     """
     Fallback loader for scanned/image-only PDFs: render each page as an
     image, then run OCR to extract text from it.
