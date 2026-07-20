@@ -1,0 +1,399 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ──────────────────────────────────────────────────────────
+   ACPL brand tokens — sampled from assets/acpl-logo.svg
+   red #e11d2e, steel greys #4b5563 / #6b7280 / #9ca3af / #c3c7cf
+   ────────────────────────────────────────────────────────── */
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Inter", ui-sans-serif, system-ui, sans-serif;
+
+  --color-brand-50:  #fef2f3;
+  --color-brand-100: #fde3e5;
+  --color-brand-200: #fbccd0;
+  --color-brand-300: #f7a3ab;
+  --color-brand-400: #f04a58;
+  --color-brand-500: #e11d2e;
+  --color-brand-600: #c2152a;
+  --color-brand-700: #a3121f;
+  --color-brand-800: #7d0e18;
+  --color-brand-900: #5c0b12;
+
+  /* Steel — the logo's grey family, used for all chrome */
+  --color-steel-50:  #f6f7f8;
+  --color-steel-100: #eceef1;
+  --color-steel-200: #dcdfe4;
+  --color-steel-300: #c3c7cf;
+  --color-steel-400: #9ca3af;
+  --color-steel-500: #6b7280;
+  --color-steel-600: #4b5563;
+  --color-steel-700: #374151;
+  --color-steel-800: #232a35;
+  --color-steel-900: #161b23;
+  --color-steel-950: #0f1319;
+
+  --animate-float: float 7s ease-in-out infinite;
+  --animate-spin-slow: spin 16s linear infinite;
+  --animate-spin-slower: spin 26s linear infinite reverse;
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50% { transform: translateY(-14px) rotate(2deg); }
+}
+
+html, body, #root { height: 100%; }
+
+body {
+  font-family: var(--font-sans);
+  @apply bg-steel-50 text-steel-900 antialiased;
+}
+.dark body {
+  @apply bg-steel-950 text-steel-100;
+}
+
+/* Slim scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(156 163 175 / 0.4) transparent;
+}
+*::-webkit-scrollbar { width: 6px; height: 6px; }
+*::-webkit-scrollbar-thumb { background: rgb(156 163 175 / 0.4); border-radius: 9999px; }
+*::-webkit-scrollbar-track { background: transparent; }
+
+/* ── Markdown message body ────────────────────────────── */
+.prose-chat h1, .prose-chat h2, .prose-chat h3 { @apply font-semibold mt-5 mb-2 tracking-tight; }
+.prose-chat h1 { @apply text-xl; }
+.prose-chat h2 { @apply text-lg; }
+.prose-chat h3 { @apply text-base; }
+.prose-chat p { @apply my-3 leading-[1.75]; }
+.prose-chat ul { @apply list-none pl-0 my-3 space-y-2; }
+.prose-chat ul > li { @apply relative pl-5; }
+.prose-chat ul > li::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 0.68em;
+  width: 6px;
+  height: 6px;
+  border-radius: 2px;
+  background: var(--color-brand-500);
+}
+.prose-chat ol { @apply list-decimal pl-5 my-3 space-y-2 marker:text-brand-500 marker:font-semibold; }
+.prose-chat a { @apply text-brand-600 dark:text-brand-400 underline underline-offset-2 decoration-brand-500/40 hover:decoration-brand-500; }
+.prose-chat code { @apply px-1.5 py-0.5 rounded-md bg-steel-100 dark:bg-steel-800 text-brand-700 dark:text-brand-300 text-[0.85em] font-medium; }
+.prose-chat pre { @apply my-4 p-4 rounded-2xl bg-steel-900 dark:bg-black/50 text-steel-100 overflow-x-auto text-sm border border-white/5; }
+.prose-chat pre code { @apply bg-transparent p-0 text-steel-100; }
+.prose-chat table { @apply my-4 w-full text-sm border-collapse; }
+.prose-chat th { @apply bg-steel-100 dark:bg-steel-800/70 font-semibold; }
+.prose-chat th, .prose-chat td { @apply border border-steel-200 dark:border-steel-800 px-3 py-1.5 text-left; }
+.prose-chat blockquote { @apply border-l-2 border-brand-500 pl-4 my-3 italic text-steel-600 dark:text-steel-400; }
+.prose-chat hr { @apply my-5 border-steel-200 dark:border-steel-800; }
+
+/* ── Typing indicator ─────────────────────────────────── */
+.typing-dot {
+  @apply inline-block w-1.5 h-1.5 rounded-full bg-brand-500;
+  animation: typing 1.2s infinite ease-in-out;
+}
+.typing-dot:nth-child(2) { animation-delay: 0.15s; }
+.typing-dot:nth-child(3) { animation-delay: 0.3s; }
+@keyframes typing {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.35; }
+  30% { transform: translateY(-4px); opacity: 1; }
+}
+
+/* ══════════════════════════════════════════════════════════
+   ORBITAL CHAT SURFACE
+   A single focus panel holds the current turn; navigation and
+   tools sit on an orbit around it instead of in a sidebar.
+   ══════════════════════════════════════════════════════════ */
+
+/* Faint orbit rings drawn behind the focus panel */
+.orbit-path {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  border-radius: 9999px;
+  border: 1px dashed rgb(156 163 175 / 0.25);
+  pointer-events: none;
+}
+.dark .orbit-path { border-color: rgb(156 163 175 / 0.14); }
+
+.orbit-path-solid {
+  border-style: solid;
+  border-color: rgb(225 29 46 / 0.14);
+}
+.dark .orbit-path-solid { border-color: rgb(240 74 88 / 0.16); }
+
+/* Warm halo bloom behind the panel */
+.focus-halo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  width: 760px;
+  height: 520px;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at center,
+    rgb(225 29 46 / 0.13),
+    rgb(225 29 46 / 0.05) 45%,
+    transparent 72%
+  );
+  filter: blur(28px);
+}
+.dark .focus-halo {
+  background: radial-gradient(
+    ellipse at center,
+    rgb(240 74 88 / 0.17),
+    rgb(225 29 46 / 0.07) 45%,
+    transparent 72%
+  );
+}
+
+/* The focus panel — asymmetric radius, no chat bubbles anywhere */
+.focus-panel {
+  @apply relative rounded-[34px] border backdrop-blur-2xl;
+  border-color: rgb(220 223 228 / 0.9);
+  background: linear-gradient(
+    160deg,
+    rgb(255 255 255 / 0.96),
+    rgb(250 250 251 / 0.92)
+  );
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 0.9) inset,
+    0 30px 70px -30px rgb(22 27 35 / 0.35),
+    0 0 0 1px rgb(225 29 46 / 0.05);
+}
+.dark .focus-panel {
+  border-color: rgb(255 255 255 / 0.08);
+  background: linear-gradient(
+    160deg,
+    rgb(35 42 53 / 0.82),
+    rgb(15 19 25 / 0.88)
+  );
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 0.06) inset,
+    0 30px 70px -30px rgb(0 0 0 / 0.8),
+    0 0 0 1px rgb(240 74 88 / 0.09);
+}
+
+/* Neighbouring turns peeking at the edges of the deck */
+.focus-peek {
+  @apply absolute top-1/2 rounded-[30px] border backdrop-blur-md pointer-events-none;
+  translate: 0 -50%;
+  border-color: rgb(220 223 228 / 0.6);
+  background: rgb(255 255 255 / 0.5);
+}
+.dark .focus-peek {
+  border-color: rgb(255 255 255 / 0.06);
+  background: rgb(35 42 53 / 0.4);
+}
+
+/* Input capsule docked beneath the panel */
+.dock {
+  @apply relative rounded-[28px] border backdrop-blur-2xl transition-all duration-300;
+  border-color: rgb(220 223 228 / 0.95);
+  background: rgb(255 255 255 / 0.9);
+  box-shadow: 0 18px 45px -22px rgb(22 27 35 / 0.5);
+}
+.dock:focus-within {
+  border-color: rgb(225 29 46 / 0.5);
+  box-shadow:
+    0 18px 45px -20px rgb(225 29 46 / 0.5),
+    0 0 0 4px rgb(225 29 46 / 0.07);
+}
+.dark .dock {
+  border-color: rgb(255 255 255 / 0.09);
+  background: rgb(22 27 35 / 0.82);
+  box-shadow: 0 18px 45px -22px rgb(0 0 0 / 0.9);
+}
+.dark .dock:focus-within {
+  border-color: rgb(240 74 88 / 0.55);
+  box-shadow:
+    0 18px 45px -20px rgb(225 29 46 / 0.45),
+    0 0 0 4px rgb(240 74 88 / 0.1);
+}
+
+/* Turn position indicator — segments, not dots */
+.turn-seg {
+  @apply h-[3px] rounded-full transition-all duration-300;
+  width: 14px;
+  background: rgb(156 163 175 / 0.35);
+}
+.turn-seg-active {
+  width: 30px;
+  background: var(--color-brand-500);
+  box-shadow: 0 0 10px rgb(225 29 46 / 0.6);
+}
+
+/* Small caps label used for panel metadata */
+.meta-label {
+  @apply text-[10px] font-semibold uppercase tracking-[0.16em] text-steel-400;
+}
+
+/* The user's question, set as a quoted lead-in above the answer */
+.turn-question {
+  @apply relative pl-4 text-[15px] leading-relaxed font-medium text-steel-700;
+}
+.turn-question::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 3px;
+  bottom: 3px;
+  width: 2px;
+  border-radius: 9999px;
+  background: linear-gradient(to bottom, var(--color-brand-500), rgb(225 29 46 / 0.15));
+}
+.dark .turn-question { @apply text-steel-200; }
+
+/* ── Login screen effects (auth page — recoloured to brand) ─ */
+
+.login-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.4;
+  background-image:
+    linear-gradient(rgb(225 29 46 / 0.10) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(225 29 46 / 0.10) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 80% 60% at 50% 45%, black, transparent 75%);
+}
+
+.radar-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 1.5px solid rgb(225 29 46 / 0.6);
+  animation: radar 2.4s ease-out infinite;
+  pointer-events: none;
+}
+@keyframes radar {
+  0% { transform: scale(0.62); opacity: 0.9; }
+  100% { transform: scale(1.75); opacity: 0; }
+}
+
+.radar-sweep {
+  position: absolute;
+  inset: -14px;
+  border-radius: 9999px;
+  background: conic-gradient(from 0deg, rgb(225 29 46 / 0.32), transparent 70deg, transparent);
+  animation: spin 3s linear infinite;
+  pointer-events: none;
+}
+
+.orbit-dot {
+  position: absolute;
+  inset: -22px;
+  animation: spin 7s linear infinite;
+  pointer-events: none;
+}
+.orbit-dot::after {
+  content: '';
+  position: absolute;
+  top: -3px;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: var(--color-brand-500);
+  box-shadow: 0 0 12px 3px rgb(225 29 46 / 0.7);
+}
+
+.beam {
+  position: absolute;
+  height: 1px;
+  width: 40vw;
+  background: linear-gradient(90deg, transparent, rgb(225 29 46 / 0.7), rgb(156 163 175 / 0.6), transparent);
+  animation: beam-sweep linear infinite;
+  pointer-events: none;
+}
+@keyframes beam-sweep {
+  0% { transform: translateX(-45vw); opacity: 0; }
+  10%, 90% { opacity: 1; }
+  100% { transform: translateX(105vw); opacity: 0; }
+}
+
+.particle {
+  position: absolute;
+  border-radius: 9999px;
+  background: rgb(240 74 88 / 0.55);
+  box-shadow: 0 0 8px 2px rgb(225 29 46 / 0.3);
+  animation: particle-float ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes particle-float {
+  0%, 100% { transform: translateY(0); opacity: 0.25; }
+  50% { transform: translateY(-38px); opacity: 0.9; }
+}
+
+/* 3D-style animated ACPL orb (auth page + boot splash) */
+.orb {
+  position: relative;
+  width: 120px;
+  height: 120px;
+  animation: var(--animate-float);
+}
+.orb-core {
+  position: absolute;
+  inset: 18px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 32% 28%, #f7a3ab, #e11d2e 45%, #5c0b12 90%);
+  box-shadow:
+    inset -10px -12px 24px rgb(0 0 0 / 0.45),
+    inset 8px 10px 18px rgb(255 255 255 / 0.3),
+    0 18px 40px rgb(225 29 46 / 0.4);
+}
+.orb-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  border-top-color: rgb(225 29 46 / 0.9);
+  border-bottom-color: rgb(156 163 175 / 0.7);
+  animation: var(--animate-spin-slow);
+}
+.orb-ring2 {
+  position: absolute;
+  inset: 8px;
+  border-radius: 9999px;
+  border: 1.5px dashed rgb(195 199 207 / 0.6);
+  animation: var(--animate-spin-slower);
+}
+.orb-letter {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: white;
+  font-weight: 800;
+  font-size: 34px;
+  text-shadow: 0 2px 10px rgb(0 0 0 / 0.4);
+}
+.orb-logo {
+  position: absolute;
+  inset: 26px;
+  border-radius: 9999px;
+  background: white;
+  display: grid;
+  place-items: center;
+  box-shadow: inset 0 -6px 12px rgb(0 0 0 / 0.15);
+}
+.orb-logo img {
+  width: 72%;
+  height: 72%;
+  object-fit: contain;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orb, .orb-ring, .orb-ring2, .radar-ring, .radar-sweep,
+  .orbit-dot, .beam, .particle {
+    animation: none !important;
+  }
+}
