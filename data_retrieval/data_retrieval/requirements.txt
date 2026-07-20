@@ -1,0 +1,15 @@
+pypdf
+langchain
+langchain-community
+langchain-text-splitters
+sentence-transformers
+chromadb
+
+# OCR fallback for scanned/image-based PDFs (e.g. incident_policy.pdf,
+# mfa_access_policy.pdf in sample_docs/ are scanned documents with no
+# text layer -- these two packages let loader.py read them anyway)
+pytesseract
+pdf2image
+
+# NOTE: pytesseract and pdf2image also need two SYSTEM packages installed
+# (not just pip packages) -- see README.md "OCR setup" section.
