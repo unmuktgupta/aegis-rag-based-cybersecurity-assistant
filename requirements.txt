@@ -1,6 +1,10 @@
 groq
 python-dotenv
 
+# --- web API for the ACPL AI UI (rag_server.py) ---
+fastapi
+uvicorn[standard]
+
 # --- data_retrieval pipeline (Person 1) ---
 pypdf
 langchain

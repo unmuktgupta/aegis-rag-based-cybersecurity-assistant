@@ -1,0 +1,33 @@
+services:
+  # Aegis RAG API — Groq + Chroma over the policy PDFs (rag_server.py at the
+  # repo root). Not published on the host: only nginx needs to reach it, and
+  # port 8000 belongs to a sibling project.
+  rag:
+    build:
+      context: ../../..
+      dockerfile: Dockerfile.rag
+    container_name: acpl-ai-rag
+    environment:
+      - GROQ_API_KEY=${GROQ_API_KEY:-}
+    env_file:
+      - path: ../../../.env
+        required: false
+    volumes:
+      - chroma:/app/data_retrieval/chroma_db
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ./client
+      args:
+        VITE_SUPABASE_URL: ${VITE_SUPABASE_URL:-}
+        VITE_SUPABASE_ANON_KEY: ${VITE_SUPABASE_ANON_KEY:-}
+    container_name: acpl-ai-web
+    ports:
+      - "8200:80"
+    depends_on:
+      - rag
+    restart: unless-stopped
+
+volumes:
+  chroma:

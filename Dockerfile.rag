@@ -1,0 +1,17 @@
+# Aegis RAG API. WORKDIR must stay /app: llm.py resolves data_retrieval/
+# relative to the working directory.
+FROM python:3.11-slim
+
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y --no-install-recommends build-essential \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY requirements.txt ./
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY llm.py rag_server.py ./
+COPY data_retrieval/ ./data_retrieval/
+
+EXPOSE 8300
+CMD ["uvicorn", "rag_server:app", "--host", "0.0.0.0", "--port", "8300"]
