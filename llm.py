@@ -24,7 +24,7 @@ PERSIST_DIR = os.path.join("data_retrieval", "chroma_db")
 # Instead of matching fixed phrase lists (which can't catch things like
 # "what" or "bro"), one small Groq call classifies each message into a
 # category, then the chatbot routes based on that.
-INTENT_LABELS = {"GREETING", "CAPABILITY", "REPEAT", "QUESTION", "UNCLEAR"}
+INTENT_LABELS = {"GREETING", "CAPABILITY", "REPEAT", "QUESTION", "UNCLEAR", "GENERAL_SECURITY"}
 
 CAPABILITY_REPLY = (
     "I'm a cybersecurity policy assistant. I can answer questions about the "
@@ -49,8 +49,9 @@ def classify_intent(message):
       GREETING   - small talk: hi, thanks, bye, how are you
       CAPABILITY - asking what the bot can do / who it is
       REPEAT     - asking to redo the previous question
-      QUESTION   - a real, answerable question
+      QUESTION   - a question specifically about password policy, MFA, incident response, OWASP Top 10, or NIST CSF (the documents in this project)
       UNCLEAR    - too vague or incomplete to act on (e.g. "what", "bro")
+      GENERAL_SECURITY - a cybersecurity concept question NOT specific to those documents (e.g. firewalls, subnetting, CIA triad, proxies, IP addressing)
 
     Returns one of the strings above. Falls back to "QUESTION" if the
     model returns something unexpected, since that's the safest default
@@ -62,8 +63,11 @@ Reply with ONLY the label word, nothing else.
 GREETING - small talk, greetings, thanks, goodbye
 CAPABILITY - asking what the assistant can do, who it is, or what it's for
 REPEAT - asking to repeat or redo the previous question
-QUESTION - a real, complete question that could be answered from documents
+QUESTION - a question specifically about password policy, MFA, incident response, OWASP Top 10, or NIST CSF (the documents in this project)
 UNCLEAR - too vague, incomplete, or meaningless on its own (e.g. "what", "bro", "huh")
+GENERAL_SECURITY -  a cybersecurity concept question NOT specific to those documents (e.g. firewalls, subnetting, CIA triad, proxies, IP addressing)
+
+
 
 Message: "{message}"
 
@@ -183,10 +187,34 @@ def get_vectorstore():
         print("No existing vectorstore found. Building from sample_docs...")
         return build_vectorstore_from_folder(DOCS_FOLDER, PERSIST_DIR)
 
+LABEL = "This is not from your documents, this is general knowledge:\n\n"
+
+def answer_general_security(message):
+    """
+    Handle general security-related questions that are not specific to the documents.
+    """
+    prompt = f"""You are a friendly assistant for a cybersecurity policy chatbot.
+    Reply briefly with the correct information about the topic.
+
+    Message: {message}"""
+
+    response = client.chat.completions.create(
+        model="llama-3.1-8b-instant",
+        messages=[{"role": "user", "content": prompt}],
+        temperature=0.1,
+    )
+    return LABEL + response.choices[0].message.content
+
 
 if __name__ == "__main__":
-    vectorstore = get_vectorstore()
-
-    question = "What is required for multi-factor authentication?"
-    print("\nQUESTION:", question)
-    print("ANSWER:", answer_question(vectorstore, question))
+    test_messages = [
+        "what is a firewall",
+        "how does subnetting work",
+        "explain the cia triad",
+        "what is a proxy server",
+        "what does ip addressing mean",
+    ]
+    for msg in test_messages:
+        print(f"--- {msg} ---")
+        print(answer_general_security(msg))
+        print()

@@ -6,6 +6,9 @@ Command-line chatbot for the cybersecurity assistant.
 Run with:  python chat.py
 (from the repo root, same folder this file is in)
 
+Run tests instead (no real input needed):
+  python chat.py --test
+
 Type your question and press Enter. Type 'exit' or 'quit' to stop.
 
 Each message is classified (via one small Groq call) into one of:
@@ -14,7 +17,10 @@ Each message is classified (via one small Groq call) into one of:
   REPEAT     -> re-runs your last real question
   QUESTION   -> answered from the policy documents
   UNCLEAR    -> asks you to rephrase, doesn't guess
+  GENERAL_SECURITY -> answered from general security knowledge OUTSIDE of documents
 """
+
+import sys
 
 from llm import (
     get_vectorstore,
@@ -23,6 +29,7 @@ from llm import (
     casual_reply,
     CAPABILITY_REPLY,
     UNCLEAR_REPLY,
+    answer_general_security,
 )
 
 
@@ -65,6 +72,13 @@ def main():
             print(f"\nBot: {UNCLEAR_REPLY}\n")
             continue
 
+        elif intent == "GENERAL_SECURITY":
+            question = user_input
+            answer = answer_general_security(question)
+            print(f"\nBot: {answer}\n")
+            last_question = question
+            continue
+
         else:  # QUESTION
             question = user_input
             last_question = question
@@ -81,5 +95,45 @@ def main():
             print()
 
 
+def run_scripted_test():
+    """
+    Feeds a fixed list of messages into main() as if typed by hand, so
+    you can watch the whole conversation flow without touching main()
+    at all. Works by temporarily replacing input() with a function that
+    pulls the next message off a list instead of reading the keyboard.
+    """
+    import builtins
+
+    test_messages = [
+        "hi",
+        "what can you do",
+        "what",
+        "what is required for MFA",
+        "again",
+        "what is a firewall",
+        "again",
+        "how does subnetting work",
+        "explain the cia triad",
+        "bro",
+        "exit",
+    ]
+    messages = iter(test_messages)
+
+    def fake_input(prompt=""):
+        msg = next(messages)
+        print(prompt + msg)
+        return msg
+
+    real_input = builtins.input
+    builtins.input = fake_input
+    try:
+        main()
+    finally:
+        builtins.input = real_input
+
+
 if __name__ == "__main__":
-    main()
+    if "--test" in sys.argv:
+        run_scripted_test()
+    else:
+        main()
