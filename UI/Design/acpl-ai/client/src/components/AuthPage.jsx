@@ -3,7 +3,7 @@ import { motion } from 'framer-motion'
 import { Mail, Lock, User, Loader2 } from 'lucide-react'
 import { signIn, signUp, signInWithGoogle } from '../lib/auth.js'
 import { supabaseEnabled } from '../lib/supabase.js'
-import acplLogo from '../assets/acpl-logo.svg'
+import aegisLogo from '../assets/aegis_logo-removebg-preview.png'
 import LoginSlides from './LoginSlides.jsx'
 
 // Slow-drifting glow orbs (NetLog Analyzer style) — all run simultaneously.
@@ -63,7 +63,7 @@ function LogoBadge() {
             '0 0 30px 6px rgba(225,29,46,0.45), 0 0 60px 12px rgba(156,163,175,0.2), inset 0 -8px 16px rgba(0,0,0,0.12)',
         }}
       >
-        <img src={acplLogo} alt="ACPL Systems" className="w-16 h-16 object-contain" draggable={false} />
+        <img src={aegisLogo} alt="Aegis" className="w-16 h-16 object-contain" draggable={false} />
       </div>
     </motion.div>
   )
@@ -165,7 +165,7 @@ export default function AuthPage() {
         <div className="flex flex-col items-center mb-6">
           <LogoBadge />
           <h1 className="mt-5 text-3xl font-extrabold tracking-tight bg-gradient-to-r from-brand-500 via-brand-500 to-steel-400 bg-clip-text text-transparent">
-            ACPL AI
+            Aegis
           </h1>
           <p className="text-sm text-steel-500 dark:text-steel-400">
             {mode === 'login' ? 'Welcome back — log in to continue' : 'Create your account'}

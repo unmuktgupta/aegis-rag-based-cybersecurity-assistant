@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { HelpCircle, Globe, Keyboard, Info, Mail } from 'lucide-react'
+import { HelpCircle, Globe, Keyboard, Info } from 'lucide-react'
 
 export default function HelpWidget({ lang, onLang }) {
   const [open, setOpen] = useState(false)
@@ -15,9 +15,9 @@ export default function HelpWidget({ lang, onLang }) {
     <div ref={ref} className="fixed bottom-4 right-4 z-30">
       {open && (
         <div className="absolute bottom-12 right-0 w-72 rounded-2xl border border-steel-200 dark:border-white/10 bg-white dark:bg-steel-900 shadow-xl p-3 text-sm space-y-1">
-          <p className="px-2 py-1 font-semibold flex items-center gap-2"><Info size={15} className="text-brand-500" /> About ACPL AI</p>
+          <p className="px-2 py-1 font-semibold flex items-center gap-2"><Info size={15} className="text-brand-500" /> About Aegis</p>
           <p className="px-2 text-xs text-steel-500 dark:text-steel-400 leading-relaxed">
-            ACPL AI is an intelligent assistant by ACPL Systems. Ask questions, upload images and PDFs,
+            Aegis is an intelligent cybersecurity assistant. Ask questions, upload images and PDFs,
             use voice input, and pick a research mode that fits your task.
           </p>
 
@@ -25,9 +25,6 @@ export default function HelpWidget({ lang, onLang }) {
 
           <p className="px-2 py-1 font-medium flex items-center gap-2 text-xs"><Keyboard size={14} className="text-steel-400" /> Shortcuts</p>
           <p className="px-2 text-xs text-steel-400">Enter — send · Shift+Enter — new line</p>
-
-          <p className="px-2 py-1 font-medium flex items-center gap-2 text-xs"><Mail size={14} className="text-steel-400" /> Contact</p>
-          <p className="px-2 text-xs text-steel-400">support@acpl.com · www.acpl.com</p>
 
           <div className="border-t border-steel-200 dark:border-white/10 my-2" />
 

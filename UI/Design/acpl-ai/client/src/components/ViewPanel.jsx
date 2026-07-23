@@ -1,35 +1,48 @@
-import { Compass, LibraryBig, FolderOpen, ListTodo, Bookmark, ArrowRight } from 'lucide-react'
+import { LibraryBig, Bookmark, History, MessageSquare } from 'lucide-react'
+import FilesWorkspace from './FilesWorkspace.jsx'
+import QuizWorkspace from './QuizWorkspace.jsx'
+import { groupChats } from '../lib/store.js'
 
-const EXPLORE_TOPICS = [
-  { title: 'Technology trends', prompt: 'What are the biggest technology trends right now?' },
-  { title: 'Explain a concept', prompt: 'Explain quantum computing in simple terms.' },
-  { title: 'Career advice', prompt: 'How do I prepare for a software engineering interview?' },
-  { title: 'Health & wellness', prompt: 'Give me a simple 20-minute daily workout plan.' },
-  { title: 'Learn something new', prompt: 'Teach me the basics of personal finance.' },
-  { title: 'Creative writing', prompt: 'Write a short story about a robot who learns to paint.' },
-]
-
-const QUIZ_TOPICS = ['General knowledge', 'Science', 'History', 'Computers', 'Mathematics', 'Current affairs']
-
-export default function ViewPanel({ view, t, chats, onOpenChat, onPrefill }) {
+export default function ViewPanel({ view, t, chats, onOpenChat }) {
   const saved = chats.filter((c) => c.saved)
 
-  if (view === 'explore') {
+  if (view === 'history') {
+    const groups = groupChats(chats)
     return (
-      <Panel icon={Compass} title={t('explore')} subtitle="Discover things to ask ACPL AI">
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {EXPLORE_TOPICS.map((topic) => (
-            <button
-              key={topic.title}
-              onClick={() => onPrefill(topic.prompt)}
-              className="group text-left p-4 rounded-2xl border border-steel-200 dark:border-steel-800 bg-white dark:bg-steel-900 hover:border-brand-400 transition-colors"
-            >
-              <p className="font-semibold text-sm mb-1">{topic.title}</p>
-              <p className="text-xs text-steel-400 line-clamp-2">{topic.prompt}</p>
-              <ArrowRight size={14} className="mt-2 text-steel-300 group-hover:text-brand-500 transition-colors" />
-            </button>
-          ))}
-        </div>
+      <Panel icon={History} title={t('history')} subtitle="Every chat you've had with Aegis">
+        {chats.length === 0 ? (
+          <Empty text="No chats yet — start one and it'll show up here." />
+        ) : (
+          <div className="space-y-6 max-w-xl">
+            {groups.map((g) => (
+              <div key={g.label}>
+                <p className="text-[11px] uppercase tracking-wider font-semibold text-steel-400 mb-2">
+                  {t(g.label)}
+                </p>
+                <div className="space-y-2">
+                  {g.chats.map((chat) => (
+                    <button
+                      key={chat.id}
+                      onClick={() => onOpenChat(chat.id)}
+                      className="w-full flex items-center gap-3 p-3 rounded-xl border border-steel-200 dark:border-steel-800 bg-white dark:bg-steel-900 hover:border-brand-400 text-left transition-colors"
+                    >
+                      <MessageSquare size={16} className="text-steel-400 shrink-0" />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-medium truncate">{chat.title}</p>
+                        <p className="text-xs text-steel-400">
+                          {new Date(chat.updated_at).toLocaleString()}
+                        </p>
+                      </div>
+                      {chat.saved && (
+                        <Bookmark size={14} className="text-amber-500 shrink-0" fill="currentColor" />
+                      )}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </Panel>
     )
   }
@@ -61,30 +74,11 @@ export default function ViewPanel({ view, t, chats, onOpenChat, onPrefill }) {
   }
 
   if (view === 'files') {
-    return (
-      <Panel icon={FolderOpen} title={t('files')} subtitle="Files you share with ACPL AI">
-        <Empty text="Upload images or PDFs from the chat input (📎) — ACPL AI will read and answer questions about them. Uploaded files stay inside their chat." />
-      </Panel>
-    )
+    return <FilesWorkspace />
   }
 
   if (view === 'quiz') {
-    return (
-      <Panel icon={ListTodo} title={t('quiz')} subtitle="Test yourself — ACPL AI builds a quiz for you">
-        <div className="flex flex-wrap gap-2 max-w-2xl">
-          {QUIZ_TOPICS.map((topic) => (
-            <button
-              key={topic}
-              onClick={() => onPrefill(`Create a 5-question multiple-choice quiz about ${topic}. Ask one question at a time and wait for my answer before revealing the correct one.`)}
-              className="px-4 py-2 rounded-full border border-steel-200 dark:border-steel-800 bg-white dark:bg-steel-900 text-sm hover:border-brand-400 hover:text-brand-500 transition-colors"
-            >
-              {topic}
-            </button>
-          ))}
-        </div>
-        <p className="text-xs text-steel-400 mt-4">Pick a topic or type your own quiz request below.</p>
-      </Panel>
-    )
+    return <QuizWorkspace />
   }
 
   return null

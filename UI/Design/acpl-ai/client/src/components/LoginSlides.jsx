@@ -4,7 +4,7 @@ import { FileSearch, Cpu, MessageSquare, Shield, Sparkles } from 'lucide-react'
 
 const FRAME_MS = 4500
 
-/* ── Slide 1: unique ACPL AI wordmark artwork ─────────────── */
+/* ── Slide 1: unique Aegis wordmark artwork ─────────────── */
 function WordmarkSlide() {
   return (
     <div className="relative h-56 grid place-items-center">
@@ -32,7 +32,7 @@ function WordmarkSlide() {
           animate={{ filter: ['drop-shadow(0 0 8px rgba(225,29,46,0.6))', 'drop-shadow(0 0 22px rgba(156,163,175,0.8))', 'drop-shadow(0 0 8px rgba(225,29,46,0.6))'] }}
           transition={{ duration: 3, repeat: Infinity }}
         >
-          ACPL AI
+          Aegis
         </motion.h2>
         <motion.div
           className="h-0.5 mt-3 mx-auto bg-gradient-to-r from-transparent via-steel-400 to-transparent"
@@ -44,7 +44,7 @@ function WordmarkSlide() {
           animate={{ opacity: [0.4, 1, 0.4] }}
           transition={{ duration: 3, repeat: Infinity }}
         >
-          Intelligence · By ACPL Systems
+          Cybersecurity Intelligence
         </motion.p>
       </div>
 
@@ -175,7 +175,7 @@ function ChatSlide() {
 }
 
 const SLIDES = [
-  { id: 'brand', node: <WordmarkSlide />, title: 'Meet ACPL AI', caption: 'Your intelligent assistant, built by ACPL Systems.' },
+  { id: 'brand', node: <WordmarkSlide />, title: 'Meet Aegis', caption: 'Your intelligent cybersecurity assistant.' },
   { id: 'pipeline', node: <PipelineSlide />, title: 'Ask. Analyze. Answer.', caption: 'Responses stream live, word by word, with full context.' },
   { id: 'shield', node: <ShieldSlide />, title: 'Private by design', caption: 'Your account and chats are protected — threats stay outside.' },
   { id: 'chat', node: <ChatSlide />, title: 'More than text', caption: 'Chat with documents, images and your voice in one place.' },

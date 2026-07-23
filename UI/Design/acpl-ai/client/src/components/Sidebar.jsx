@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
-  Plus, Search, Compass, LibraryBig, FolderOpen, ListTodo, History,
+  Plus, Search, LibraryBig, FolderOpen, ListTodo, History,
   LogOut, PanelLeftClose, PanelLeftOpen, Trash2, Bookmark, Camera,
   Link2, Check, Download, ChevronUp, ChevronDown,
 } from 'lucide-react'
 import { groupChats } from '../lib/store.js'
 
 const NAV = [
-  { id: 'explore', icon: Compass, key: 'explore' },
   { id: 'library', icon: LibraryBig, key: 'library' },
   { id: 'files', icon: FolderOpen, key: 'files' },
   { id: 'quiz', icon: ListTodo, key: 'quiz' },
@@ -151,15 +150,15 @@ export default function Sidebar({
   const exportChat = () => {
     if (!messages?.length) return
     const md = [
-      `# ${activeChat?.title || 'ACPL AI chat'}`,
+      `# ${activeChat?.title || 'Aegis chat'}`,
       `_Exported ${new Date().toLocaleString()}_`,
       '',
-      ...messages.map((m) => `**${m.role === 'user' ? user.name : 'ACPL AI'}:**\n\n${m.content}\n`),
+      ...messages.map((m) => `**${m.role === 'user' ? user.name : 'Aegis'}:**\n\n${m.content}\n`),
     ].join('\n')
     const blob = new Blob([md], { type: 'text/markdown' })
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
-    a.download = `${(activeChat?.title || 'acpl-chat').replace(/[^\w -]/g, '')}.md`
+    a.download = `${(activeChat?.title || 'aegis-chat').replace(/[^\w -]/g, '')}.md`
     a.click()
     URL.revokeObjectURL(a.href)
   }
@@ -180,12 +179,12 @@ export default function Sidebar({
     <div className="h-full flex flex-col overflow-hidden
                     bg-white/90 dark:bg-steel-900/85 backdrop-blur-xl
                     border-r border-steel-200/70 dark:border-steel-800/70">
-      {/* Brand + pin */}
+      {/* Collapse / pin toggle (branding lives in the header now) */}
       <div className="px-3.5 pt-3.5 pb-1">
         <Row
           open={isOpen}
           icon={pinIcon}
-          text="ACPL AI"
+          text=""
           onClick={onPinClick}
           title={pinTitle}
           tone="text-steel-600 dark:text-steel-300 hover:bg-steel-100 dark:hover:bg-steel-800"
@@ -242,7 +241,7 @@ export default function Sidebar({
             icon={Icon}
             text={t(key)}
             active={view === id}
-            onClick={() => onView(id === 'history' ? 'chat' : id)}
+            onClick={() => onView(id)}
           />
         ))}
       </nav>

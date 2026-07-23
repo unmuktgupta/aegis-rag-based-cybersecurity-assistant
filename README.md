@@ -5,7 +5,7 @@ MFA, incident response, OWASP Top 10, NIST CSF) strictly from those documents,
 with the source file and page shown under every answer.
 
 **Stack:** Groq `llama-3.1-8b-instant` · Chroma + `all-MiniLM-L6-v2` embeddings (local, free) ·
-FastAPI · React + Vite + Tailwind (the ACPL AI UI) · Supabase (auth + chat history)
+FastAPI · React + Vite + Tailwind (the Aegis web UI) · Supabase (auth + chat history)
 
 ## Layout
 

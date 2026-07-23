@@ -1,24 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
 import {
-  Mic, Camera, Paperclip, Lightbulb, Compass, ChevronDown,
-  ArrowUp, Square, Share2, Bookmark, X, FileText, Image as ImageIcon,
+  Paperclip, ArrowUp, Square, Share2, Bookmark, X, FileText,
+  Image as ImageIcon,
 } from 'lucide-react'
-
-const MODES = [
-  { id: 'lite', label: 'Lite', desc: 'Fast, short answers' },
-  { id: 'medium', label: 'Medium', desc: 'Balanced (default)' },
-  { id: 'pro', label: 'Pro', desc: 'Thorough, expert answers' },
-  { id: 'deep', label: 'Deep Researcher', desc: 'In-depth analysis' },
-]
-
-const HINTS = [
-  'Explain this like I am 5...',
-  'Compare the pros and cons of...',
-  'Summarize this document for me',
-  'Write an email to my team about...',
-  'Create a study plan for...',
-]
 
 function fileToAttachment(file) {
   return new Promise((resolve, reject) => {
@@ -39,40 +23,14 @@ function fileToAttachment(file) {
 }
 
 export default function InputBar({
-  t, streaming, autoRun, draft, onDraftUsed, onSend, onStop,
+  t, streaming, onSend, onStop,
   activeChat, messages, onToggleSaved, onShowSaved,
 }) {
   const [text, setText] = useState('')
   const [attachments, setAttachments] = useState([])
-  const [mode, setMode] = useState(() => localStorage.getItem('acpl_mode') || 'medium')
-  const [modeOpen, setModeOpen] = useState(false)
-  const [hintsOpen, setHintsOpen] = useState(false)
-  const [listening, setListening] = useState(false)
   const [shared, setShared] = useState(false)
   const textareaRef = useRef(null)
   const fileRef = useRef(null)
-  const cameraRef = useRef(null)
-  const recognitionRef = useRef(null)
-  const dropdownRef = useRef(null)
-
-  useEffect(() => {
-    if (draft) {
-      setText(draft)
-      textareaRef.current?.focus()
-      onDraftUsed()
-    }
-  }, [draft, onDraftUsed])
-
-  useEffect(() => {
-    const close = (e) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
-        setModeOpen(false)
-        setHintsOpen(false)
-      }
-    }
-    document.addEventListener('mousedown', close)
-    return () => document.removeEventListener('mousedown', close)
-  }, [])
 
   // Auto-grow textarea
   useEffect(() => {
@@ -103,35 +61,9 @@ export default function InputBar({
     }
   }
 
-  const toggleMic = () => {
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition
-    if (!SR) return alert('Voice input is not supported in this browser. Try Chrome or Edge.')
-    if (listening) {
-      recognitionRef.current?.stop()
-      return
-    }
-    const rec = new SR()
-    recognitionRef.current = rec
-    rec.lang = 'en-IN'
-    rec.interimResults = true
-    rec.onresult = (e) => {
-      const transcript = Array.from(e.results).map((r) => r[0].transcript).join('')
-      setText(transcript)
-      if (e.results[e.results.length - 1].isFinal && autoRun) {
-        rec.stop()
-        onSend(transcript, [])
-        setText('')
-      }
-    }
-    rec.onend = () => setListening(false)
-    rec.onerror = () => setListening(false)
-    rec.start()
-    setListening(true)
-  }
-
   const shareChat = async () => {
-    const body = messages.map((m) => `${m.role === 'user' ? 'You' : 'ACPL AI'}: ${m.content}`).join('\n\n')
-    const payload = { title: activeChat?.title || 'ACPL AI chat', text: body || 'Chat with ACPL AI' }
+    const body = messages.map((m) => `${m.role === 'user' ? 'You' : 'Aegis'}: ${m.content}`).join('\n\n')
+    const payload = { title: activeChat?.title || 'Aegis chat', text: body || 'Chat with Aegis' }
     if (navigator.share) {
       try { await navigator.share(payload) } catch { /* user cancelled */ }
     } else {
@@ -141,14 +73,8 @@ export default function InputBar({
     }
   }
 
-  // The tool cluster stays out of the way until there is something to work
-  // on — a resting bar is just "ask ACPL AI" plus send.
-  const expanded = text.length > 0 || attachments.length > 0 || listening
+  const iconBtn = 'p-2 rounded-xl text-steel-400 hover:text-brand-500 hover:bg-brand-50 dark:hover:bg-brand-500/10 transition-colors shrink-0'
 
-  const iconBtn = 'p-2 rounded-xl text-steel-400 hover:text-brand-500 hover:bg-brand-50 dark:hover:bg-brand-500/10 transition-colors'
-  const popover = 'absolute bottom-12 left-0 rounded-2xl border border-steel-200 dark:border-white/10 bg-white dark:bg-steel-900 shadow-2xl p-2 z-40'
-
-  // The send/stop control rides the resting row, then hops to the tool row.
   const actionBtn = streaming ? (
     <button
       onClick={onStop}
@@ -172,7 +98,7 @@ export default function InputBar({
   )
 
   return (
-    <div ref={dropdownRef}>
+    <div>
       {/* Attachment chips */}
       {attachments.length > 0 && (
         <div className="flex flex-wrap gap-2 mb-2 justify-center">
@@ -188,9 +114,8 @@ export default function InputBar({
         </div>
       )}
 
-      {/* Docked input capsule */}
+      {/* Docked input capsule: the question, attach and send */}
       <div className="dock px-2 py-1.5">
-        {/* Resting row: just the question, a paperclip and send */}
         <div className="flex items-end gap-1">
           <textarea
             ref={textareaRef}
@@ -200,95 +125,15 @@ export default function InputBar({
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() }
             }}
-            placeholder={listening ? 'Listening…' : t('askAnything')}
+            placeholder={t('askAnything')}
             className="flex-1 min-w-0 resize-none bg-transparent outline-none px-3 py-2 text-[15px] leading-6 placeholder:text-steel-400"
           />
-          {!expanded && (
-            <>
-              <button onClick={() => fileRef.current?.click()} className={iconBtn} title="Upload image or PDF">
-                <Paperclip size={18} />
-              </button>
-              {actionBtn}
-            </>
-          )}
-        </div>
 
-        <AnimatePresence initial={false}>
-          {expanded && (
-            <motion.div
-              key="tools"
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              transition={{ duration: 0.2, ease: 'easeOut' }}
-              className="overflow-hidden"
-            >
-        <div className="flex items-center justify-between gap-2 px-1 pt-0.5">
-          <div className="flex items-center min-w-0">
-            <button onClick={toggleMic} className={`${iconBtn} ${listening ? '!text-brand-500 animate-pulse' : ''}`} title="Voice input">
-              <Mic size={18} />
-            </button>
-            <button onClick={() => cameraRef.current?.click()} className={iconBtn} title="Camera / photo">
-              <Camera size={18} />
-            </button>
-            <button onClick={() => fileRef.current?.click()} className={iconBtn} title="Upload image or PDF">
-              <Paperclip size={18} />
-            </button>
-
-            {/* Hints */}
-            <div className="relative">
-              <button onClick={() => { setHintsOpen((o) => !o); setModeOpen(false) }} className={iconBtn} title="Hints">
-                <Lightbulb size={18} />
-              </button>
-              {hintsOpen && (
-                <div className={`${popover} w-72`}>
-                  {HINTS.map((h) => (
-                    <button key={h} onClick={() => { setText(h); setHintsOpen(false); textareaRef.current?.focus() }}
-                      className="w-full text-left px-3 py-2 rounded-xl text-sm hover:bg-brand-50 dark:hover:bg-brand-500/10 hover:text-brand-600 dark:hover:text-brand-300">
-                      {h}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <button onClick={() => { setText('Help me explore a topic: '); textareaRef.current?.focus() }} className={iconBtn} title="Explorer">
-              <Compass size={18} />
-            </button>
-
-            {/* Mode picker */}
-            <div className="relative ml-1">
-              <button
-                onClick={() => { setModeOpen((o) => !o); setHintsOpen(false) }}
-                className="flex items-center gap-1 px-3 py-1.5 rounded-full text-[11px] font-semibold uppercase tracking-wider
-                           border border-steel-200 dark:border-white/10 text-steel-500 dark:text-steel-300
-                           hover:border-brand-500/50 hover:text-brand-500 transition-colors"
-              >
-                {MODES.find((m) => m.id === mode)?.label}
-                <ChevronDown size={13} />
-              </button>
-              {modeOpen && (
-                <div className={`${popover} w-60`}>
-                  {MODES.map((m) => (
-                    <button
-                      key={m.id}
-                      onClick={() => { setMode(m.id); localStorage.setItem('acpl_mode', m.id); setModeOpen(false) }}
-                      className={`w-full text-left px-3 py-2 rounded-xl hover:bg-brand-50 dark:hover:bg-brand-500/10 ${m.id === mode ? 'bg-brand-50 dark:bg-brand-500/10' : ''}`}
-                    >
-                      <p className={`text-sm font-medium ${m.id === mode ? 'text-brand-600 dark:text-brand-300' : ''}`}>{m.label}</p>
-                      <p className="text-xs text-steel-400">{m.desc}</p>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-
+          <button onClick={() => fileRef.current?.click()} className={iconBtn} title="Upload image or PDF">
+            <Paperclip size={18} />
+          </button>
           {actionBtn}
         </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
       </div>
 
       {/* Share / Saved */}
@@ -308,7 +153,6 @@ export default function InputBar({
       </div>
 
       <input ref={fileRef} type="file" accept="image/*,application/pdf" multiple hidden onChange={(e) => { addFiles(e.target.files); e.target.value = '' }} />
-      <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { addFiles(e.target.files); e.target.value = '' }} />
     </div>
   )
 }

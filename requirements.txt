@@ -4,6 +4,13 @@ python-dotenv
 # --- web API for the ACPL AI UI (rag_server.py) ---
 fastapi
 uvicorn[standard]
+python-multipart          # PDF file uploads (/api/upload)
+
+# --- OCR fallback for scanned/image-only PDFs (data_retrieval/loader.py) ---
+# These call out to the Poppler and Tesseract system binaries, which must also
+# be installed separately and on PATH (see loader.py for install hints).
+pdf2image
+pytesseract
 
 # --- data_retrieval pipeline (Person 1) ---
 pypdf

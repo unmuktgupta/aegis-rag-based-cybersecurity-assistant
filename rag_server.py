@@ -19,11 +19,12 @@ Endpoints:
 import asyncio
 import json
 import os
+import uuid
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse
+from fastapi.responses import StreamingResponse, JSONResponse
 
 from llm import (
     client,
@@ -32,15 +33,37 @@ from llm import (
     classify_intent,
     casual_reply,
     answer_with_sources,
+    answer_general_security,
+    add_pdf,
+    get_upload,
+    summarize_document,
+    generate_quiz,
+    harden_document,
     CAPABILITY_REPLY,
     UNCLEAR_REPLY,
 )
+# loader is importable because `import llm` above added data_retrieval/ to sys.path.
+from loader import OCRDependencyError
 
-# The UI's four research modes don't switch models here -- there's one model.
-# They control how many chunks we retrieve, so "deeper" modes see more of the
-# documents before answering.
-MODE_K = {"lite": 2, "medium": 4, "pro": 6, "deep": 8}
-DEFAULT_K = 4
+# Uploaded PDFs are written here (kept out of the curated reference KB). add_pdf()
+# then indexes each into its own store under data_retrieval/uploads/<doc_id>/.
+UPLOAD_SAVE_DIR = os.path.join("data_retrieval", "uploads", "files")
+
+# The UI's research modes don't switch models here -- there's one model. They
+# control how many chunks we retrieve, so "deeper" modes see more of the
+# documents before answering. (The mode picker is currently hidden in the UI,
+# so every request effectively uses "medium" / DEFAULT_K.)
+#
+# medium was 4, which is too shallow for slide-deck-style reference PDFs
+# (owasp-top-10.pdf, the 2025 OWASP deck): each "slide" is its own thin chunk,
+# and title/agenda/reference slides literally repeat the query phrase, so they
+# often out-rank the slide that actually answers it. E.g. "what is owasp top
+# 10" -- the chunk that answers it lands at rank 6 (score 0.787), just outside
+# a k=4 window, so the model was only shown title/agenda fragments and gave a
+# correspondingly thin answer. Raising medium to 6 pulls it in; k=8 tested no
+# better, so 6 is enough without diluting the context on easier questions.
+MODE_K = {"lite": 2, "medium": 6, "pro": 8, "deep": 10}
+DEFAULT_K = 6
 
 # answer_with_sources() returns this exact string when nothing relevant was
 # retrieved. No point printing a sources list under it.
@@ -152,6 +175,10 @@ def build_reply(messages, mode):
         return CAPABILITY_REPLY, []
     if intent == "UNCLEAR":
         return UNCLEAR_REPLY, []
+    if intent == "GENERAL_SECURITY":
+        # A cybersecurity concept not tied to the loaded documents -- answered
+        # from general knowledge, clearly labelled as such (not KB-grounded).
+        return answer_general_security(text), []
 
     if intent == "REPEAT":
         question = previous_user_text(messages)
@@ -246,3 +273,96 @@ async def health():
     except Exception:
         chunks = 0
     return {"ok": vectorstore is not None, "ai": bool(os.getenv("GROQ_API_KEY")), "chunks": chunks}
+
+
+# --- Uploaded-document endpoints ---------------------------------------------
+# Upload a PDF once (/api/upload -> doc_id), then reference that doc_id to
+# summarize / quiz / harden it. doc_id is an unguessable handle, so a document
+# isn't reachable by anyone who wasn't handed its id.
+
+def _require_upload(doc_id):
+    """Return the manifest entry for doc_id, or a JSONResponse 404 to return."""
+    entry = get_upload(doc_id) if doc_id else None
+    if not entry:
+        return None, JSONResponse({"error": "Unknown or expired document id."}, status_code=404)
+    return entry, None
+
+
+@app.post("/api/upload")
+async def upload(file: UploadFile = File(...)):
+    if not (file.filename or "").lower().endswith(".pdf"):
+        return JSONResponse({"error": "Only PDF files are supported."}, status_code=400)
+
+    os.makedirs(UPLOAD_SAVE_DIR, exist_ok=True)
+    safe_name = os.path.basename(file.filename)
+    saved_path = os.path.join(UPLOAD_SAVE_DIR, f"{uuid.uuid4().hex[:8]}_{safe_name}")
+
+    try:
+        contents = await file.read()
+        with open(saved_path, "wb") as f:
+            f.write(contents)
+    except Exception as err:
+        print("upload save error:", err)
+        return JSONResponse({"error": f"Could not save the file: {err}"}, status_code=500)
+
+    try:
+        # add_pdf loads + chunks + embeds into a per-upload store; the OCR
+        # fallback (and its clear dependency error) happen inside load_pdf.
+        entry = await asyncio.to_thread(add_pdf, saved_path, safe_name)
+    except OCRDependencyError as err:
+        return JSONResponse({"error": str(err)}, status_code=422)
+    except Exception as err:
+        print("upload index error:", err)
+        return JSONResponse({"error": f"Could not read that PDF: {err}"}, status_code=500)
+
+    return {"doc_id": entry["doc_id"], "name": entry["name"], "chunks": entry["chunks"]}
+
+
+@app.post("/api/summarize")
+async def summarize(request: Request):
+    body = await request.json()
+    entry, err = _require_upload(body.get("doc_id"))
+    if err:
+        return err
+    try:
+        summary = await asyncio.to_thread(summarize_document, entry["path"])
+    except Exception as e:
+        print("summarize error:", e)
+        return JSONResponse({"error": str(e)}, status_code=500)
+    return {"doc_id": entry["doc_id"], "name": entry["name"], "summary": summary}
+
+
+@app.post("/api/quiz")
+async def quiz(request: Request):
+    body = await request.json()
+    entry, err = _require_upload(body.get("doc_id"))
+    if err:
+        return err
+    num_questions = int(body.get("num_questions") or 5)
+    try:
+        result = await asyncio.to_thread(generate_quiz, entry["path"], num_questions)
+    except Exception as e:
+        print("quiz error:", e)
+        return JSONResponse({"error": str(e)}, status_code=500)
+    return {"doc_id": entry["doc_id"], "name": entry["name"], "questions": result["questions"]}
+
+
+@app.post("/api/harden")
+async def harden(request: Request):
+    body = await request.json()
+    entry, err = _require_upload(body.get("doc_id"))
+    if err:
+        return err
+    k = MODE_K.get(body.get("mode"), DEFAULT_K)
+    try:
+        report = await asyncio.to_thread(harden_document, vectorstore, entry["path"], k)
+    except Exception as e:
+        print("harden error:", e)
+        return JSONResponse({"error": str(e)}, status_code=500)
+    return {
+        "doc_id": entry["doc_id"],
+        "name": entry["name"],
+        "grounded": report.get("grounded", []),
+        "general": report.get("general", []),
+        "error": report.get("error"),
+    }

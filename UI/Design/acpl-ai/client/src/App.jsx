@@ -15,13 +15,12 @@ import * as store from './lib/store.js'
 import { streamChat, generateTitle } from './lib/api.js'
 import { makeT } from './lib/i18n.js'
 import { loadAvatar, saveAvatar, clearAvatar, fileToAvatar } from './lib/avatar.js'
-import acplLogo from './assets/acpl-logo.svg'
+import aegisLogo from './assets/aegis_logo-removebg-preview.png'
 
 export default function App() {
   const [user, setUser] = useState(undefined) // undefined = loading
   const [theme, setTheme] = useState(() => localStorage.getItem('acpl_theme') || 'dark')
   const [lang, setLang] = useState(() => localStorage.getItem('acpl_lang') || 'en')
-  const [autoRun, setAutoRun] = useState(() => localStorage.getItem('acpl_autorun') === '1')
   // Desktop navigation is a permanent icon rail that reveals the full panel
   // on hover, so there is no open/closed state to track here.
   const [mobileSidebar, setMobileSidebar] = useState(false)
@@ -29,8 +28,7 @@ export default function App() {
   const [activeChatId, setActiveChatId] = useState(null)
   const [messages, setMessages] = useState([])
   const [streaming, setStreaming] = useState(false)
-  const [view, setView] = useState('chat') // chat | explore | library | files | quiz
-  const [draft, setDraft] = useState('')
+  const [view, setView] = useState('chat') // chat | library | files | quiz | history
   const [avatar, setAvatar] = useState(null)
   const abortRef = useRef(null)
 
@@ -42,7 +40,6 @@ export default function App() {
     localStorage.setItem('acpl_theme', theme)
   }, [theme])
   useEffect(() => localStorage.setItem('acpl_lang', lang), [lang])
-  useEffect(() => localStorage.setItem('acpl_autorun', autoRun ? '1' : '0'), [autoRun])
 
   // Auth bootstrap
   useEffect(() => {
@@ -166,15 +163,10 @@ export default function App() {
     setUser(null)
   }, [])
 
-  const prefillAndFocus = useCallback((text) => {
-    setView('chat')
-    setDraft(text)
-  }, [])
-
   if (user === undefined) {
     return (
       <div className="h-full grid place-items-center bg-steel-50 dark:bg-steel-950">
-        <div className="orb"><div className="orb-core" /><div className="orb-ring" /><div className="orb-logo"><img src={acplLogo} alt="ACPL" /></div></div>
+        <div className="orb"><div className="orb-core" /><div className="orb-ring" /><div className="orb-logo"><img src={aegisLogo} alt="Aegis" /></div></div>
       </div>
     )
   }
@@ -223,20 +215,30 @@ export default function App() {
           avatar={avatar}
           onRemoveAvatar={removeAvatar}
           theme={theme}
-          autoRun={autoRun}
           chats={chats}
           activeChat={activeChat}
           onToggleTheme={() => setTheme((th) => (th === 'dark' ? 'light' : 'dark'))}
-          onToggleAutoRun={() => setAutoRun((a) => !a)}
           onOpenMobileSidebar={() => setMobileSidebar(true)}
         />
 
         <main className="flex-1 flex flex-col min-h-0 relative">
           <Ambient intense={showHero || view !== 'chat'} />
 
+          {/* Oversized brand watermark: pinned to the left edge and shifted half
+              its own width off-screen, so only the right half of the shield shows. */}
+          <img
+            src={aegisLogo}
+            alt=""
+            aria-hidden
+            draggable={false}
+            className="pointer-events-none select-none absolute left-0 top-1/2 z-0
+                       -translate-x-1/2 -translate-y-1/2
+                       w-[80vh] max-w-none opacity-[0.06] dark:opacity-[0.08]"
+          />
+
           <div className="relative z-10 flex-1 flex flex-col min-h-0">
           {view !== 'chat' ? (
-            <ViewPanel view={view} t={t} chats={chats} onOpenChat={openChat} onPrefill={prefillAndFocus} />
+            <ViewPanel view={view} t={t} chats={chats} onOpenChat={openChat} />
           ) : showHero ? (
             <div className="flex-1 min-h-0 overflow-y-auto">
               <div className="min-h-full flex items-center justify-center px-3 md:px-6 py-3">
@@ -244,18 +246,15 @@ export default function App() {
               </div>
             </div>
           ) : (
-            <ChatArea messages={messages} streaming={streaming} user={user} avatar={avatar} />
+            <ChatArea messages={messages} user={user} avatar={avatar} />
           )}
 
-          {(view === 'chat' || view === 'quiz' || view === 'explore') && (
+          {(view === 'chat') && (
             <div className="relative z-20 shrink-0 px-3 pb-2 md:px-6 w-full max-w-3xl mx-auto">
-              {showHero && <QuickActions onPick={prefillAndFocus} />}
+              <QuickActions onSummarizeDoc={() => setView('files')} />
               <InputBar
                 t={t}
                 streaming={streaming}
-                autoRun={autoRun}
-                draft={draft}
-                onDraftUsed={() => setDraft('')}
                 onSend={sendMessage}
                 onStop={stopStreaming}
                 activeChat={activeChat}
@@ -264,10 +263,7 @@ export default function App() {
                 onShowSaved={() => setView('library')}
               />
               <p className="text-center text-[11px] text-steel-400 dark:text-steel-500 mt-2 pb-1">
-                {t('disclaimer')}{' '}
-                <a href="https://www.acpl.com" target="_blank" rel="noreferrer" className="underline decoration-steel-300 hover:text-brand-500 hover:decoration-brand-500">
-                  www.acpl.com
-                </a>
+                {t('disclaimer')}
               </p>
             </div>
           )}

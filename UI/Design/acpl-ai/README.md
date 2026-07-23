@@ -1,4 +1,4 @@
-# ACPL AI — web front end for Aegis
+# Aegis — web front end
 
 The chat interface for the Aegis cybersecurity assistant: grounded answers from the
 policy documents with sources, real authentication, chat history, voice input,

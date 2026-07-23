@@ -3,7 +3,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ──────────────────────────────────────────────────────────
-   ACPL brand tokens — sampled from assets/acpl-logo.svg
+   Aegis brand tokens
    red #e11d2e, steel greys #4b5563 / #6b7280 / #9ca3af / #c3c7cf
    ────────────────────────────────────────────────────────── */
 @theme {

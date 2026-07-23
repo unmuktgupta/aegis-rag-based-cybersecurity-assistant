@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   MoreVertical, Menu, Sun, Moon,
-  BarChart3, User, CreditCard, Zap,
+  BarChart3, User, CreditCard,
 } from 'lucide-react'
-import acplLogo from '../assets/acpl-logo.svg'
+import aegisLogo from '../assets/aegis_logo-removebg-preview.png'
 
 export default function TopBar({
-  t, user, avatar, onRemoveAvatar, theme, autoRun, chats, activeChat,
-  onToggleTheme, onToggleAutoRun, onOpenMobileSidebar,
+  t, user, avatar, onRemoveAvatar, theme, chats, activeChat,
+  onToggleTheme, onOpenMobileSidebar,
 }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const menuRef = useRef(null)
@@ -28,10 +28,8 @@ export default function TopBar({
           <Menu size={19} />
         </button>
         <span className="flex items-center gap-2 min-w-0">
-          <img src={acplLogo} alt="" className="w-5 h-5 shrink-0" draggable={false} />
-          <span className="font-bold tracking-tight text-[15px] shrink-0">
-            ACPL <span className="text-brand-500">AI</span>
-          </span>
+          <img src={aegisLogo} alt="Aegis" className="w-6 h-6 object-contain shrink-0" draggable={false} />
+          <span className="font-bold tracking-tight text-[15px] shrink-0">Aegis</span>
           {activeChat?.title && (
             <>
               <span className="hidden md:inline text-steel-300 dark:text-steel-700">/</span>
@@ -97,14 +95,6 @@ export default function TopBar({
                 <span className="text-xs px-2 py-0.5 rounded-full bg-steel-100 dark:bg-steel-800 capitalize">{theme}</span>
               </button>
 
-              <button onClick={onToggleAutoRun} className="w-full px-3 py-2 flex items-center justify-between rounded-xl hover:bg-brand-50 dark:hover:bg-brand-500/10">
-                <span className="flex items-center gap-3">
-                  <Zap size={16} className="text-steel-400" /> Auto-run voice input
-                </span>
-                <span className={`w-9 h-5 rounded-full transition-colors relative ${autoRun ? 'bg-brand-500' : 'bg-steel-300 dark:bg-steel-700'}`}>
-                  <span className={`absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all ${autoRun ? 'left-[18px]' : 'left-0.5'}`} />
-                </span>
-              </button>
             </div>
           )}
         </div>

@@ -4,3 +4,10 @@ __pycache__
 venv/
 node_modules/
 dist/
+
+# Claude Code local tooling — never publish to the repo
+.claude/
+
+# Runtime-uploaded PDFs and their per-document vector stores (not the curated
+# reference KB in data_retrieval/chroma_db).
+data_retrieval/uploads/
